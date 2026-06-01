@@ -1,0 +1,12 @@
+{
+  "name": "day-020-magnet-lab",
+  "version": "1.0.0",
+  "description": "자석 자극 실험판",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1",
+    "http-server": "^14.1.1"
+  }
+}

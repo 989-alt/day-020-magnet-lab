@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>자석 자극 실험판</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Exo:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111827;
+    --surface-elevated: #1e293b;
+    --primary: #76b900;
+    --primary-dim: rgba(118,185,0,0.3);
+    --attract: #00d4ff;
+    --repel: #ff4444;
+    --n-pole: #ef4444;
+    --s-pole: #3b82f6;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --border: #334155;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    word-break: keep-all;
+    line-height: 1.7;
+    overflow: hidden;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    height: 64px;
+    background: linear-gradient(90deg, #0a0a0f 0%, #0f1729 100%);
+    border-bottom: 1px solid var(--primary-dim);
+    border-left: 4px solid var(--primary);
+    flex-shrink: 0;
+  }
+  .header-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: 'Exo', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .header-title svg { flex-shrink: 0; }
+  .counter-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-family: 'Exo', sans-serif;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .counter-badge span {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--primary);
+    font-family: 'Exo', sans-serif;
+  }
+
+  /* Main layout */
+  .main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* Side panel */
+  .side-panel {
+    width: 280px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+  }
+  .panel-title {
+    font-family: 'Exo', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .poles-display {
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+  }
+  .poles-label {
+    font-family: 'Exo', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    margin-bottom: 8px;
+  }
+  .poles-label .n { color: var(--n-pole); }
+  .poles-label .s { color: var(--s-pole); }
+  .poles-label .dash { color: var(--muted); }
+
+  .result-card {
+    border-radius: 10px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .result-card.attract {
+    border-color: var(--attract);
+    box-shadow: 0 0 12px rgba(0,212,255,0.2);
+  }
+  .result-card.repel {
+    border-color: var(--repel);
+    box-shadow: 0 0 12px rgba(255,68,68,0.2);
+    animation: shake 0.3s ease-in-out;
+  }
+  .result-card.idle {
+    border-color: var(--border);
+    box-shadow: none;
+  }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    75% { transform: translateX(3px); }
+  }
+  .result-icon {
+    font-size: 32px;
+    text-align: center;
+    margin-bottom: 8px;
+  }
+  .result-title {
+    font-size: 16px;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 6px;
+  }
+  .result-title.attract { color: var(--attract); }
+  .result-title.repel { color: var(--repel); }
+  .result-title.idle { color: var(--muted); }
+  .result-desc {
+    font-size: 14px;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  .rule-box {
+    background: var(--surface-elevated);
+    border-radius: 10px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .rule-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .rule-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Canvas area */
+  .canvas-area {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 20% 50%, rgba(118,185,0,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 50%, rgba(0,212,255,0.03) 0%, transparent 60%),
+      var(--bg);
+  }
+  #lab-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: default;
+  }
+  #lab-canvas.dragging { cursor: grabbing; }
+
+  .distance-badge {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(17,24,39,0.8);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-family: 'Exo', sans-serif;
+    font-size: 12px;
+    color: var(--muted);
+    pointer-events: none;
+    backdrop-filter: blur(4px);
+  }
+
+  /* Controls bar */
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 24px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .controls-group {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .controls-sep {
+    width: 1px;
+    height: 32px;
+    background: var(--border);
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 16px;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    min-height: 40px;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { transform: translateY(-1px); opacity: 0.9; }
+  .btn:active { transform: translateY(0); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #76b900, #5a8f00);
+    color: #000;
+    font-weight: 600;
+  }
+  .btn-secondary {
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .btn-toggle {
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .btn-toggle.active {
+    background: rgba(118,185,0,0.15);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+  .btn-n {
+    background: rgba(239,68,68,0.15);
+    border: 1px solid var(--n-pole);
+    color: var(--n-pole);
+  }
+  .btn-n:hover { background: rgba(239,68,68,0.25); }
+  .btn-s {
+    background: rgba(59,130,246,0.15);
+    border: 1px solid var(--s-pole);
+    color: var(--s-pole);
+  }
+  .btn-s:hover { background: rgba(59,130,246,0.25); }
+
+  /* Distance indicator in controls */
+  .distance-info {
+    margin-left: auto;
+    font-family: 'Exo', sans-serif;
+    font-size: 13px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .distance-info strong {
+    color: var(--text);
+    font-size: 15px;
+  }
+
+  @media (max-width: 768px) {
+    html, body { overflow: auto; }
+    #app { height: auto; min-height: 100vh; }
+    .main { flex-direction: column; overflow: visible; }
+    .side-panel { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+    .canvas-area { height: 360px; }
+    body { overflow: auto; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Header -->
+  <header>
+    <div class="header-title">
+      <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+        <rect x="2" y="10" width="13" height="12" rx="3" fill="#ef4444"/>
+        <rect x="17" y="10" width="13" height="12" rx="3" fill="#3b82f6"/>
+        <text x="5" y="20" font-family="Exo,sans-serif" font-size="9" font-weight="700" fill="white">N</text>
+        <text x="20" y="20" font-family="Exo,sans-serif" font-size="9" font-weight="700" fill="white">S</text>
+      </svg>
+      자석 자극 실험판
+    </div>
+    <div class="counter-badge" data-testid="experiment-counter">
+      실험 횟수 <span id="counter-val">0</span>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <div class="main">
+
+    <!-- Side panel -->
+    <aside class="side-panel">
+      <div class="panel-title">현재 극 조합</div>
+
+      <div class="poles-display" data-testid="poles-display">
+        <div class="poles-label" id="poles-label">
+          <span class="n" id="pole-a-label">N</span>
+          <span class="dash"> – </span>
+          <span class="s" id="pole-b-label">S</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted)">자석 A의 오른쪽 극 — 자석 B의 왼쪽 극</div>
+      </div>
+
+      <div class="result-card idle" id="result-card" data-testid="result-card">
+        <div class="result-icon" id="result-icon">🔍</div>
+        <div class="result-title idle" id="result-title">자석을 가까이 해보세요</div>
+        <div class="result-desc" id="result-desc">두 자석을 드래그하여 120px 이내로 가깝게 이동하면 결과가 나타납니다.</div>
+      </div>
+
+      <div>
+        <div class="panel-title" style="margin-bottom:10px">자석의 법칙</div>
+        <div class="rule-box">
+          <div class="rule-item">
+            <div class="rule-dot" style="background:var(--attract)"></div>
+            <span>다른 극(N-S)은 서로 <strong style="color:var(--attract)">끌어당깁니다</strong></span>
+          </div>
+          <div class="rule-item">
+            <div class="rule-dot" style="background:var(--repel)"></div>
+            <span>같은 극(N-N, S-S)은 서로 <strong style="color:var(--repel)">밀어냅니다</strong></span>
+          </div>
+          <div class="rule-item">
+            <div class="rule-dot" style="background:var(--primary)"></div>
+            <span>자기력선은 N극에서 나와 S극으로 들어갑니다</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Canvas -->
+    <div class="canvas-area">
+      <canvas id="lab-canvas" role="img" aria-label="자석 실험 공간"></canvas>
+      <div class="distance-badge" id="distance-badge" style="display:none" data-testid="distance-badge">거리: <span id="distance-val">--</span>px</div>
+    </div>
+
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="controls-group">
+      <button class="btn btn-n" id="flip-a" data-testid="flip-a-btn" aria-label="자석 A 뒤집기">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 8h12M10 4l4 4-4 4M6 4L2 8l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        자석 A 뒤집기
+      </button>
+      <button class="btn btn-s" id="flip-b" data-testid="flip-b-btn" aria-label="자석 B 뒤집기">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 8h12M10 4l4 4-4 4M6 4L2 8l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        자석 B 뒤집기
+      </button>
+    </div>
+
+    <div class="controls-sep"></div>
+
+    <button class="btn btn-toggle active" id="toggle-field" data-testid="toggle-field-btn" aria-label="자기력선 토글">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.05 3.05l1.41 1.41M11.54 11.54l1.41 1.41M3.05 12.95l1.41-1.41M11.54 4.46l1.41-1.41" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      자기력선 켜기
+    </button>
+
+    <div class="controls-sep"></div>
+
+    <button class="btn btn-secondary" id="reset-btn" data-testid="reset-btn" aria-label="초기화">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 8a6 6 0 1 1 .75 2.9M2 8V4M2 8H6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      초기화
+    </button>
+
+    <div class="distance-info" data-testid="distance-info">
+      거리 <strong id="ctrl-distance">--</strong>px
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// Constants
+// ─────────────────────────────────────────────
+const ATTRACT_THRESHOLD = 120;
+const MAGNET_W = 120;
+const MAGNET_H = 40;
+const FIELD_LINES = 8;
+
+// ─────────────────────────────────────────────
+// State
+// ─────────────────────────────────────────────
+let magnets = [
+  { id: 'A', x: 0, y: 0, flipped: false },
+  { id: 'B', x: 0, y: 0, flipped: false },
+];
+let showFieldLines = true;
+let experimentCount = parseInt(localStorage.getItem('magnet_exp_count') || '0');
+let drag = null; // { magIndex, offX, offY }
+let lastResult = 'idle'; // 'idle' | 'attract' | 'repel'
+let animFrame = null;
+
+// ─────────────────────────────────────────────
+// Canvas setup
+// ─────────────────────────────────────────────
+const canvas = document.getElementById('lab-canvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  const area = canvas.parentElement;
+  canvas.width = area.clientWidth;
+  canvas.height = area.clientHeight;
+  initMagnetPositions();
+  draw();
+}
+
+function initMagnetPositions() {
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+  magnets[0].x = cx - 160;
+  magnets[0].y = cy;
+  magnets[1].x = cx + 160;
+  magnets[1].y = cy;
+}
+
+// ─────────────────────────────────────────────
+// Pole logic
+// ─────────────────────────────────────────────
+// Returns { nX, sX } — X positions of N and S poles for magnet (center = m.x)
+function getPoles(m) {
+  const nX = m.flipped ? m.x + MAGNET_W / 2 : m.x - MAGNET_W / 2;
+  const sX = m.flipped ? m.x - MAGNET_W / 2 : m.x + MAGNET_W / 2;
+  return { nX, sX };
+}
+
+// Returns 'N' or 'S' for the facing pole of a magnet (right side of A, left side of B)
+function getFacingPole(m, side) {
+  // side: 'right' for magnet A facing B, 'left' for magnet B facing A
+  if (side === 'right') return m.flipped ? 'N' : 'S';
+  return m.flipped ? 'S' : 'N';
+}
+
+function getPoleLabel(m, side) {
+  return getFacingPole(m, side);
+}
+
+// ─────────────────────────────────────────────
+// Distance between magnet centers
+// ─────────────────────────────────────────────
+function getMagnetDistance() {
+  const dx = magnets[1].x - magnets[0].x;
+  const dy = magnets[1].y - magnets[0].y;
+  return Math.hypot(dx, dy);
+}
+
+// ─────────────────────────────────────────────
+// Draw magnet
+// ─────────────────────────────────────────────
+function drawMagnet(m, glowing) {
+  const x = m.x - MAGNET_W / 2;
+  const y = m.y - MAGNET_H / 2;
+  const half = MAGNET_W / 2;
+
+  // Glow
+  if (glowing) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(118,185,0,0.7)';
+    ctx.shadowBlur = 18;
+  }
+
+  // Left half
+  const leftColor = m.flipped ? '#3b82f6' : '#ef4444';
+  const rightColor = m.flipped ? '#ef4444' : '#3b82f6';
+  const leftLabel = m.flipped ? 'S' : 'N';
+  const rightLabel = m.flipped ? 'N' : 'S';
+
+  // Draw left pole
+  ctx.beginPath();
+  ctx.roundRect(x, y, half, MAGNET_H, [6, 0, 0, 6]);
+  ctx.fillStyle = leftColor;
+  ctx.fill();
+
+  // Draw right pole
+  ctx.beginPath();
+  ctx.roundRect(x + half, y, half, MAGNET_H, [0, 6, 6, 0]);
+  ctx.fillStyle = rightColor;
+  ctx.fill();
+
+  // Border
+  ctx.beginPath();
+  ctx.roundRect(x, y, MAGNET_W, MAGNET_H, 6);
+  ctx.strokeStyle = glowing ? '#76b900' : '#334155';
+  ctx.lineWidth = glowing ? 2 : 1.5;
+  ctx.stroke();
+
+  // Labels
+  ctx.font = 'bold 16px "Exo", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'white';
+  ctx.fillText(leftLabel, x + half / 2, m.y);
+  ctx.fillText(rightLabel, x + half + half / 2, m.y);
+
+  // Magnet ID
+  ctx.font = '10px "Noto Sans KR", sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.fillText('자석 ' + m.id, m.x, y - 10);
+
+  if (glowing) ctx.restore();
+}
+
+// ─────────────────────────────────────────────
+// Draw field lines
+// ─────────────────────────────────────────────
+function drawFieldLines() {
+  if (!showFieldLines) return;
+
+  for (const m of magnets) {
+    const poles = getPoles(m);
+    const nX = poles.nX;
+    const sX = poles.sX;
+    const py = m.y;
+
+    // From N pole radiate outward
+    for (let i = 0; i < FIELD_LINES; i++) {
+      const angle = (i / FIELD_LINES) * Math.PI * 2;
+      const radius = 80;
+      const endX = nX + Math.cos(angle) * radius;
+      const endY = py + Math.sin(angle) * radius;
+      const cpX = nX + Math.cos(angle) * 40;
+      const cpY = py + Math.sin(angle) * 40;
+
+      ctx.beginPath();
+      ctx.moveTo(nX, py);
+      ctx.quadraticCurveTo(cpX, cpY, endX, endY);
+      ctx.strokeStyle = 'rgba(118,185,0,0.25)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Arrowhead at endpoint
+      drawArrowHead(ctx, cpX, cpY, endX, endY, 6, 'rgba(118,185,0,0.4)');
+    }
+  }
+}
+
+function drawArrowHead(ctx, fromX, fromY, toX, toY, size, color) {
+  const angle = Math.atan2(toY - fromY, toX - fromX);
+  ctx.save();
+  ctx.translate(toX, toY);
+  ctx.rotate(angle);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-size, -size / 2);
+  ctx.lineTo(-size, size / 2);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.restore();
+}
+
+// ─────────────────────────────────────────────
+// Draw interaction arrow between magnets
+// ─────────────────────────────────────────────
+function drawInteractionArrow(dist) {
+  if (dist > ATTRACT_THRESHOLD) return;
+
+  const m0 = magnets[0];
+  const m1 = magnets[1];
+  const faceA = getFacingPole(m0, 'right');
+  const faceB = getFacingPole(m1, 'left');
+  const isAttract = faceA !== faceB;
+
+  const color = isAttract ? '#00d4ff' : '#ff4444';
+  const midX = (m0.x + m1.x) / 2;
+  const midY = (m0.y + m1.y) / 2;
+  const alpha = Math.max(0.3, 1 - dist / ATTRACT_THRESHOLD);
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+
+  if (isAttract) {
+    // Arrows pointing inward (attraction)
+    drawArrowHead(ctx, m0.x, m0.y, m0.x + 30, m0.y, 10, color);
+    drawArrowHead(ctx, m1.x, m1.y, m1.x - 30, m1.y, 10, color);
+  } else {
+    // Arrows pointing outward (repulsion)
+    drawArrowHead(ctx, midX, midY, m0.x - 20, m0.y, 10, color);
+    drawArrowHead(ctx, midX, midY, m1.x + 20, m1.y, 10, color);
+  }
+
+  // Label
+  ctx.font = 'bold 13px "Noto Sans KR", sans-serif';
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(isAttract ? '끌어당김' : '밀어냄', midX, midY - 30);
+
+  ctx.restore();
+}
+
+// ─────────────────────────────────────────────
+// Main draw
+// ─────────────────────────────────────────────
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Grid dots (subtle)
+  ctx.fillStyle = 'rgba(255,255,255,0.03)';
+  for (let x = 0; x < canvas.width; x += 30) {
+    for (let y = 0; y < canvas.height; y += 30) {
+      ctx.beginPath();
+      ctx.arc(x, y, 1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  drawFieldLines();
+
+  const dist = getMagnetDistance();
+  drawInteractionArrow(dist);
+
+  for (let i = 0; i < magnets.length; i++) {
+    drawMagnet(magnets[i], drag && drag.magIndex === i);
+  }
+
+  updateUI(dist);
+}
+
+// ─────────────────────────────────────────────
+// UI update
+// ─────────────────────────────────────────────
+function updateUI(dist) {
+  const faceA = getFacingPole(magnets[0], 'right');
+  const faceB = getFacingPole(magnets[1], 'left');
+
+  // Poles label
+  const poleAEl = document.getElementById('pole-a-label');
+  const poleBEl = document.getElementById('pole-b-label');
+  poleAEl.textContent = faceA;
+  poleBEl.textContent = faceB;
+  poleAEl.className = faceA === 'N' ? 'n' : 's';
+  poleBEl.className = faceB === 'N' ? 'n' : 's';
+
+  // Full poles label for testid
+  const fullLabel = `${magnets[0].flipped ? 'S' : 'N'}${magnets[0].flipped ? 'N' : 'S'}-${magnets[1].flipped ? 'S' : 'N'}${magnets[1].flipped ? 'N' : 'S'}`;
+  const polesCombination = `${faceA}-${faceB}`;
+
+  const resultCard = document.getElementById('result-card');
+  const resultIcon = document.getElementById('result-icon');
+  const resultTitle = document.getElementById('result-title');
+  const resultDesc = document.getElementById('result-desc');
+
+  const isAttract = faceA !== faceB;
+  const isClose = dist < ATTRACT_THRESHOLD;
+
+  let newResult = 'idle';
+  if (isClose) newResult = isAttract ? 'attract' : 'repel';
+
+  if (newResult !== lastResult) {
+    if (newResult === 'attract') {
+      resultCard.className = 'result-card attract';
+      resultIcon.textContent = '🧲';
+      resultTitle.textContent = '끌어당겨요!';
+      resultTitle.className = 'result-title attract';
+      resultDesc.textContent = '다른 극끼리는 서로 끌어당깁니다. N극과 S극이 만나면 달라붙어요!';
+      if (newResult !== lastResult && lastResult !== 'idle') countExperiment();
+    } else if (newResult === 'repel') {
+      resultCard.className = 'result-card repel';
+      resultIcon.textContent = '💫';
+      resultTitle.textContent = '밀어내요!';
+      resultTitle.className = 'result-title repel';
+      resultDesc.textContent = '같은 극끼리는 서로 밀어냅니다. N-N 또는 S-S가 만나면 튕겨나가요!';
+      if (newResult !== lastResult && lastResult !== 'idle') countExperiment();
+    } else {
+      resultCard.className = 'result-card idle';
+      resultIcon.textContent = '🔍';
+      resultTitle.textContent = '자석을 가까이 해보세요';
+      resultTitle.className = 'result-title idle';
+      resultDesc.textContent = '두 자석을 드래그하여 120px 이내로 가깝게 이동하면 결과가 나타납니다.';
+    }
+
+    if (lastResult === 'idle' && newResult !== 'idle') countExperiment();
+    lastResult = newResult;
+  }
+
+  // Distance
+  const distStr = Math.round(dist) + 'px';
+  document.getElementById('ctrl-distance').textContent = distStr;
+  const badge = document.getElementById('distance-badge');
+  document.getElementById('distance-val').textContent = Math.round(dist);
+  badge.style.display = isClose ? 'block' : 'none';
+}
+
+function countExperiment() {
+  experimentCount++;
+  localStorage.setItem('magnet_exp_count', experimentCount);
+  document.getElementById('counter-val').textContent = experimentCount;
+}
+
+// ─────────────────────────────────────────────
+// Drag logic
+// ─────────────────────────────────────────────
+function getCanvasPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return {
+    x: (clientX - rect.left) * scaleX,
+    y: (clientY - rect.top) * scaleY,
+  };
+}
+
+function hitTest(pos) {
+  for (let i = 0; i < magnets.length; i++) {
+    const m = magnets[i];
+    if (
+      pos.x >= m.x - MAGNET_W / 2 - 5 &&
+      pos.x <= m.x + MAGNET_W / 2 + 5 &&
+      pos.y >= m.y - MAGNET_H / 2 - 5 &&
+      pos.y <= m.y + MAGNET_H / 2 + 5
+    ) return i;
+  }
+  return -1;
+}
+
+canvas.addEventListener('mousedown', e => {
+  const pos = getCanvasPos(e);
+  const idx = hitTest(pos);
+  if (idx >= 0) {
+    drag = { magIndex: idx, offX: pos.x - magnets[idx].x, offY: pos.y - magnets[idx].y };
+    canvas.classList.add('dragging');
+  }
+});
+
+canvas.addEventListener('mousemove', e => {
+  const pos = getCanvasPos(e);
+  if (drag) {
+    magnets[drag.magIndex].x = pos.x - drag.offX;
+    magnets[drag.magIndex].y = pos.y - drag.offY;
+    draw();
+  } else {
+    const idx = hitTest(pos);
+    canvas.style.cursor = idx >= 0 ? 'grab' : 'default';
+  }
+});
+
+canvas.addEventListener('mouseup', () => {
+  drag = null;
+  canvas.classList.remove('dragging');
+  draw();
+});
+
+canvas.addEventListener('mouseleave', () => {
+  drag = null;
+  canvas.classList.remove('dragging');
+});
+
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const pos = getCanvasPos(e);
+  const idx = hitTest(pos);
+  if (idx >= 0) {
+    drag = { magIndex: idx, offX: pos.x - magnets[idx].x, offY: pos.y - magnets[idx].y };
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if (!drag) return;
+  const pos = getCanvasPos(e);
+  magnets[drag.magIndex].x = pos.x - drag.offX;
+  magnets[drag.magIndex].y = pos.y - drag.offY;
+  draw();
+}, { passive: false });
+
+canvas.addEventListener('touchend', () => { drag = null; draw(); });
+
+// ─────────────────────────────────────────────
+// Buttons
+// ─────────────────────────────────────────────
+document.getElementById('flip-a').addEventListener('click', () => {
+  magnets[0].flipped = !magnets[0].flipped;
+  lastResult = 'idle'; // reset to trigger re-evaluation
+  draw();
+});
+
+document.getElementById('flip-b').addEventListener('click', () => {
+  magnets[1].flipped = !magnets[1].flipped;
+  lastResult = 'idle';
+  draw();
+});
+
+document.getElementById('toggle-field').addEventListener('click', () => {
+  showFieldLines = !showFieldLines;
+  const btn = document.getElementById('toggle-field');
+  btn.classList.toggle('active', showFieldLines);
+  btn.querySelector('svg').style.opacity = showFieldLines ? '1' : '0.5';
+  draw();
+});
+
+document.getElementById('reset-btn').addEventListener('click', () => {
+  magnets[0].flipped = false;
+  magnets[1].flipped = false;
+  showFieldLines = true;
+  document.getElementById('toggle-field').classList.add('active');
+  lastResult = 'idle';
+  initMagnetPositions();
+  draw();
+});
+
+// ─────────────────────────────────────────────
+// Test helpers (exposed globally for Playwright)
+// ─────────────────────────────────────────────
+window.__setMagnetPositions = function(ax, ay, bx, by) {
+  magnets[0].x = ax; magnets[0].y = ay;
+  magnets[1].x = bx; magnets[1].y = by;
+  lastResult = 'idle';
+  draw();
+};
+
+window.__getMagnets = function() {
+  return magnets.map(m => ({ id: m.id, x: m.x, y: m.y, flipped: m.flipped }));
+};
+
+window.__getShowFieldLines = function() { return showFieldLines; };
+window.__getExperimentCount = function() { return experimentCount; };
+window.__getLastResult = function() { return lastResult; };
+
+window.__setFlipped = function(idx, val) {
+  magnets[idx].flipped = val;
+  lastResult = 'idle';
+  draw();
+};
+
+// ─────────────────────────────────────────────
+// Init
+// ─────────────────────────────────────────────
+document.getElementById('counter-val').textContent = experimentCount;
+
+const resizeObserver = new ResizeObserver(() => {
+  resizeCanvas();
+});
+resizeObserver.observe(canvas.parentElement);
+
+resizeCanvas();
+</script>
+</body>
+</html>
